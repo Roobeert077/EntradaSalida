@@ -34,14 +34,33 @@ Móvil (navegador) ──foto──▶ PC con la app (OCR + códigos de barras) 
 
 > Consejo: en el móvil usa *"Añadir a pantalla de inicio"* para tenerla como una app más.
 
-### Linux / Docker
+### Con Docker (recomendado para un servidor)
+
+Requisitos: Docker (en Windows, [Docker Desktop](https://www.docker.com/products/docker-desktop/)).
 
 ```bash
-docker build -t entradasalida .
-docker run -d --restart unless-stopped -p 8000:8000 --env-file .env entradasalida
+cp .env.example .env        # y rellénalo (en Windows: copy .env.example .env)
+docker compose up -d --build
 ```
 
-O sin Docker: `apt install tesseract-ocr tesseract-ocr-spa libzbar0`, después `pip install -r requirements.txt` y
+Abre `http://IP-DEL-SERVIDOR:8000` en el móvil. El contenedor ya incluye Tesseract con español y el lector de
+códigos de barras, y se reinicia solo si se reinicia el servidor.
+
+| Para…                                   | Comando                                                                 |
+|-----------------------------------------|-------------------------------------------------------------------------|
+| Ver los registros (logs)                | `docker compose logs -f`                                                |
+| Actualizar tras cambiar el código       | `docker compose up -d --build`                                          |
+| Aplicar cambios del `.env`              | `docker compose up -d`                                                  |
+| Login de Microsoft (`GRAPH_AUTH=device`) | `docker compose run --rm entradasalida python -m app.login`            |
+| Copia de las etiquetas aprendidas       | `docker compose cp entradasalida:/data/plantillas.json ./copia.json`    |
+| Restaurar esa copia                     | `docker compose cp ./copia.json entradasalida:/data/plantillas.json` y `docker compose restart` |
+
+Los datos (etiquetas aprendidas, sesión de Microsoft) se guardan en el volumen de Docker `datos`, que se conserva al
+actualizar o reiniciar. **No** uses `docker compose down -v`: la `-v` borra ese volumen.
+
+### Sin Docker (Linux)
+
+`apt install tesseract-ocr tesseract-ocr-spa libzbar0`, después `pip install -r requirements.txt` y
 `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
 
 ---
