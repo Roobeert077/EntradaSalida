@@ -1,0 +1,11 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+python-dotenv>=1.0
+pillow>=10.0
+pytesseract>=0.3.10
+pyzbar>=0.1.9
+openpyxl>=3.1
+msal>=1.28
+requests>=2.31
+numpy>=1.24

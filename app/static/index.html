@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f4e79">
+  <title>Entradas y Salidas</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Entradas y Salidas</h1>
+    <span id="estado" class="estado" title="Estado de la conexión con el Excel">…</span>
+  </header>
+
+  <main>
+    <section class="tipo" role="radiogroup" aria-label="Tipo de movimiento">
+      <button type="button" class="tipo-btn activo" data-tipo="entrada" aria-pressed="true">⬇ ENTRADA</button>
+      <button type="button" class="tipo-btn" data-tipo="salida" aria-pressed="false">⬆ SALIDA</button>
+    </section>
+
+    <label class="foto-btn">
+      <input id="foto" type="file" accept="image/*" capture="environment" hidden>
+      <span>📷 Fotografiar etiqueta</span>
+    </label>
+
+    <div id="preview" class="preview" hidden>
+      <img id="preview-img" alt="Foto de la etiqueta">
+      <div id="leyendo" class="leyendo" hidden><div class="spinner"></div>Leyendo etiqueta…</div>
+    </div>
+
+    <form id="form" autocomplete="off">
+      <label>Fecha
+        <input id="fecha" name="fecha" type="date" required>
+      </label>
+      <label>S/N (número de serie)
+        <input id="sn" name="sn" list="sn-lista" inputmode="text" autocapitalize="characters" spellcheck="false">
+        <datalist id="sn-lista"></datalist>
+      </label>
+      <label>Modelo / nombre del producto
+        <input id="modelo" name="modelo" list="modelo-lista" spellcheck="false">
+        <datalist id="modelo-lista"></datalist>
+      </label>
+      <details id="mas">
+        <summary>Más campos</summary>
+        <label>Cantidad
+          <input id="cantidad" name="cantidad" inputmode="numeric">
+        </label>
+        <label>Observaciones
+          <input id="observaciones" name="observaciones">
+        </label>
+      </details>
+
+      <div id="lineas-box" hidden>
+        <p class="ayuda">Toca un texto leído para usarlo en el campo seleccionado:</p>
+        <div id="lineas" class="lineas"></div>
+      </div>
+
+      <button id="guardar" type="submit" class="guardar">✔ Guardar ENTRADA en Excel</button>
+    </form>
+
+    <div id="mensaje" class="mensaje" role="status" hidden></div>
+
+    <section id="historial-box" hidden>
+      <h2>Últimos registros (este móvil)</h2>
+      <ul id="historial"></ul>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
