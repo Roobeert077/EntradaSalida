@@ -9,6 +9,7 @@
   let tipo = store.get("tipo", "entrada");
   let pin = store.get("pin", "");
   let campoActivo = "sn";
+  let ultimaLectura = { lineas: [], codigos: [] };
 
   // ---------- utilidades ----------
   const hoy = () => {
@@ -116,10 +117,16 @@
         $(campo).value = valor || "";
         $(campo).classList.toggle("leido", !!valor);
       }
+      ultimaLectura = { lineas: d.lineas || [], codigos: d.codigos || [] };
+      $("plantilla").textContent = d.plantilla ? `Etiqueta conocida: ${d.plantilla}` : "Etiqueta nueva: revisa los datos y la app la aprenderá al guardar";
+      $("plantilla").className = "plantilla " + (d.plantilla ? "conocida" : "nueva");
+      $("plantilla").hidden = false;
       rellenarLista("sn-lista", d.sn_candidatos || []);
       rellenarLista("modelo-lista", d.modelo_candidatos || []);
       mostrarLineas(d.lineas || [], d.codigos || []);
-      if (!d.sn && !d.modelo) {
+      if (d.plantilla) {
+        // nada: los datos vienen de una etiqueta ya aprendida
+      } else if (!d.sn && !d.modelo) {
         mensaje("No se ha reconocido el S/N ni el modelo. Toca los textos leídos o escríbelos a mano.", "error");
       } else if (!d.sn || !d.modelo) {
         mensaje(`Falta ${!d.sn ? "el S/N" : "el modelo"}: revísalo antes de guardar.`, "error");
@@ -157,26 +164,32 @@
       modelo: $("modelo").value.trim(),
       cantidad: $("cantidad").value.trim(),
       observaciones: $("observaciones").value.trim(),
+      lineas: ultimaLectura.lineas,
+      codigos: ultimaLectura.codigos,
     };
     if (!datos.sn && !datos.modelo) { mensaje("Escribe al menos el S/N o el modelo.", "error"); return; }
     const g = $("guardar");
     g.disabled = true;
     try {
-      await api("/api/registrar", {
+      const res = await api("/api/registrar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(datos),
       });
-      mensaje(`✔ ${tipo === "entrada" ? "Entrada" : "Salida"} guardada: ${datos.sn || datos.modelo}`, "ok");
+      mensaje(`✔ ${tipo === "entrada" ? "Entrada" : "Salida"} guardada: ${datos.sn || datos.modelo}` +
+        (res.plantilla ? ` · etiqueta "${res.plantilla}" aprendida` : ""), "ok");
       const h = store.get("historial", []);
-      h.unshift(datos);
+      h.unshift({ tipo: datos.tipo, fecha: datos.fecha, sn: datos.sn, modelo: datos.modelo });
       store.set("historial", h.slice(0, 15));
       pintarHistorial();
       // Preparar el siguiente registro
       for (const id of ["sn", "modelo", "cantidad", "observaciones"]) { $(id).value = ""; $(id).classList.remove("leido"); }
       $("preview").hidden = true;
       $("lineas-box").hidden = true;
+      $("plantilla").hidden = true;
+      ultimaLectura = { lineas: [], codigos: [] };
       campoActivo = "sn";
+      if (res.plantilla) cargarPlantillas();
     } catch (err) {
       mensaje("No se ha guardado: " + err.message, "error");
     } finally {
@@ -200,7 +213,30 @@
     }
   }
 
+  // ---------- etiquetas aprendidas ----------
+  async function cargarPlantillas() {
+    try {
+      const lista = await api("/api/plantillas");
+      $("plantillas-box").hidden = lista.length === 0;
+      $("plantillas-n").textContent = lista.length;
+      $("plantillas").replaceChildren(...lista.map((p) => {
+        const li = document.createElement("li");
+        const x = document.createElement("button");
+        x.type = "button";
+        x.textContent = "Olvidar";
+        x.addEventListener("click", async () => {
+          if (!confirm(`¿Olvidar la etiqueta "${p.nombre}"?`)) return;
+          try { await api("/api/plantillas/" + encodeURIComponent(p.nombre), { method: "DELETE" }); } catch (e) { mensaje(e.message, "error"); }
+          cargarPlantillas();
+        });
+        li.append(`${p.nombre} · ${p.usos} uso${p.usos === 1 ? "" : "s"} `, x);
+        return li;
+      }));
+    } catch { /* sin conexión */ }
+  }
+
   $("fecha").value = hoy();
+  cargarPlantillas();
   pintarTipo();
   pintarHistorial();
   comprobarEstado();

@@ -77,6 +77,10 @@ class Settings:
     # --- App ---
     app_pin: str = field(default_factory=lambda: _env("APP_PIN"))
     ocr_lang: str = field(default_factory=lambda: _env("OCR_LANG"))  # vacío = automático
+    # Fichero donde se guardan las etiquetas aprendidas
+    plantillas_file: Path = field(
+        default_factory=lambda: Path(_env("PLANTILLAS_FILE", str(BASE_DIR / "data" / "plantillas.json")))
+    )
     # Ruta a tesseract.exe en Windows si no está en el PATH
     tesseract_cmd: str = field(default_factory=lambda: _env("TESSERACT_CMD"))
 

@@ -29,6 +29,8 @@
       <div id="leyendo" class="leyendo" hidden><div class="spinner"></div>Leyendo etiqueta…</div>
     </div>
 
+    <p id="plantilla" class="plantilla" hidden></p>
+
     <form id="form" autocomplete="off">
       <label>Fecha
         <input id="fecha" name="fecha" type="date" required>
@@ -65,6 +67,11 @@
       <h2>Últimos registros (este móvil)</h2>
       <ul id="historial"></ul>
     </section>
+    <details id="plantillas-box" class="plantillas-box" hidden>
+      <summary>Etiquetas aprendidas (<span id="plantillas-n">0</span>)</summary>
+      <p class="ayuda">Si una etiqueta se aprendió mal, olvídala y vuelve a registrarla corrigiendo los datos.</p>
+      <ul id="plantillas"></ul>
+    </details>
   </main>
 
   <script src="/static/app.js"></script>

@@ -6,6 +6,7 @@ App web para usar desde el móvil:
 2. Haces una **foto a la etiqueta** del material.
 3. La app lee el **S/N** y el **modelo / nombre del producto**. Usa OCR gratuito (Tesseract) y además lee los
    **códigos de barras / QR / DataMatrix**, que son más fiables: si el código coincide con el S/N leído, se usa el del código.
+   Además **aprende cada tipo de etiqueta** (ver apartado 3).
 4. Revisas los datos. Si algo se ha leído mal, tocas uno de los textos leídos o lo escribes a mano.
 5. Pulsas **Guardar** y se añade una fila nueva al **Excel de OneDrive / SharePoint** con fecha, tipo, S/N y modelo.
 
@@ -104,20 +105,38 @@ Este modo sirve para pruebas: el fichero no puede estar abierto en Excel mientra
 
 ---
 
-## 3. Consejos para que lea bien la etiqueta
+## 3. La app aprende las etiquetas de cada fabricante (gratis)
+
+Cada fabricante pone los datos a su manera ("S/N", "Fabr.-Nr.", "Numéro série", "Typ", el valor en la línea de debajo…).
+Por eso la app **aprende**:
+
+1. **Primera vez** que llega una etiqueta de un fabricante: aparece *"Etiqueta nueva"*. Si algún dato no se ha leído
+   bien, lo corriges (tocando el texto leído o escribiéndolo) y guardas.
+2. Al guardar, la app recuerda **qué palabras identifican esa etiqueta**, **qué texto va delante** del S/N y del
+   modelo, **la forma del valor** (p. ej. `99A-99999`) y si el S/N estaba en el código de barras.
+3. **Las siguientes veces** aparece *"Etiqueta conocida: NOMBRE"* y los datos se rellenan solos, aunque sean otros
+   números de serie y modelos, y tolerando pequeños errores de lectura.
+
+Cada vez que guardas, la etiqueta se refuerza (y si corriges algo, se re-aprende). En *"Etiquetas aprendidas"*, al
+final de la pantalla, puedes ver la lista y **olvidar** una que se haya aprendido mal.
+
+Todo se guarda en el PC, en `data/plantillas.json` (ruta configurable con `PLANTILLAS_FILE`). Haz copia de seguridad de
+ese fichero de vez en cuando. Todos los móviles comparten lo aprendido.
+
+## 4. Consejos para que lea bien la etiqueta
 
 * La etiqueta debe ocupar la mayor parte de la foto, enfocada y sin reflejos (cuidado con el flash en etiquetas brillantes).
 * Da igual si la foto está algo torcida o con el móvil en vertical: la app la endereza sola.
 * Si la etiqueta tiene código de barras del S/N, que salga entero en la foto: es la lectura más fiable.
 * Siempre puedes corregir a mano antes de guardar.
 
-## 4. Seguridad
+## 5. Seguridad
 
 * Pon un `APP_PIN` para que solo tu equipo pueda registrar movimientos. El móvil lo pide la primera vez y lo recuerda.
 * La app está pensada para la red interna. No la publiques en Internet sin HTTPS ni sin un proxy con autenticación.
 * No subas el fichero `.env` a ningún sitio: contiene el secreto de la aplicación. Está en `.gitignore`.
 
-## 5. Desarrollo
+## 6. Desarrollo
 
 ```bash
 pip install -r requirements.txt pytest python-barcode
@@ -129,6 +148,7 @@ pytest
 | `app/main.py`          | Servidor web (FastAPI) y API `/api/leer`, `/api/registrar`     |
 | `app/ocr.py`           | Preprocesado de la foto, OCR con Tesseract y códigos de barras |
 | `app/parser.py`        | Busca el S/N y el modelo en el texto leído                     |
+| `app/plantillas.py`    | Aprende y reconoce las etiquetas de cada fabricante            |
 | `app/excel/graph.py`   | Escritura en OneDrive/SharePoint (Microsoft Graph)             |
 | `app/excel/local.py`   | Escritura en un .xlsx local                                    |
 | `app/static/`          | Interfaz para el móvil                                         |

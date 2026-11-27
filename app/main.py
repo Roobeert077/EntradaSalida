@@ -17,12 +17,15 @@ from .excel import ExcelError, Movimiento, get_excel
 from .excel.base import campo_de_encabezado
 from .ocr import analizar_imagen
 from .parser import extraer
+from .plantillas import Plantillas
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("entradasalida")
 
 STATIC = Path(__file__).parent / "static"
 MAX_BYTES = 15 * 1024 * 1024
+
+plantillas = Plantillas(settings.plantillas_file)
 
 app = FastAPI(title="Entrada/Salida de material")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
@@ -70,8 +73,19 @@ async def leer(foto: UploadFile = File(...)):
         log.exception("Error leyendo la imagen")
         raise HTTPException(422, f"No se pudo leer la imagen: {exc}") from exc
     r = extraer(texto, codigos)
-    log.info("Leído S/N=%r modelo=%r (codigos=%s)", r.sn, r.modelo, codigos)
+    # Si ya conocemos este tipo de etiqueta, sus reglas aprendidas mandan
+    det = plantillas.detectar(r.lineas, codigos)
+    for campo in ("sn", "modelo"):
+        valor = getattr(det, campo)
+        if valor:
+            setattr(r, campo, valor)
+            lista = getattr(r, f"{campo}_candidatos")
+            if valor in lista:
+                lista.remove(valor)
+            lista.insert(0, valor)
+    log.info("Leído S/N=%r modelo=%r plantilla=%r (codigos=%s)", r.sn, r.modelo, det.plantilla, codigos)
     return {
+        "plantilla": det.plantilla,
         "sn": r.sn,
         "modelo": r.modelo,
         "sn_candidatos": r.sn_candidatos,
@@ -89,6 +103,9 @@ class Registro(BaseModel):
     modelo: str = Field(default="", max_length=300)
     cantidad: str = Field(default="", max_length=20)
     observaciones: str = Field(default="", max_length=500)
+    # Lo que se leyó de la foto, para aprender la etiqueta
+    lineas: list[str] = Field(default_factory=list, max_length=300)
+    codigos: list[str] = Field(default_factory=list, max_length=20)
 
 
 @app.post("/api/registrar", dependencies=[Depends(comprobar_pin)])
@@ -111,4 +128,23 @@ async def registrar(reg: Registro):
         log.exception("Error escribiendo en el Excel")
         raise HTTPException(500, f"Error inesperado al escribir en el Excel: {exc}") from exc
     log.info("Registrado %s S/N=%r modelo=%r -> %s", reg.tipo, reg.sn, reg.modelo, info)
-    return {"ok": True, **info}
+    aprendida = None
+    if reg.lineas:
+        try:
+            aprendida = await run_in_threadpool(plantillas.aprender, reg.lineas, reg.codigos, reg.sn.strip(),
+                                                reg.modelo.strip())
+        except Exception:  # noqa: BLE001 - aprender nunca debe impedir el registro
+            log.exception("No se pudo aprender la etiqueta")
+    return {"ok": True, "plantilla": aprendida, **info}
+
+
+@app.get("/api/plantillas", dependencies=[Depends(comprobar_pin)])
+def listar_plantillas():
+    return plantillas.listar()
+
+
+@app.delete("/api/plantillas/{nombre}", dependencies=[Depends(comprobar_pin)])
+def borrar_plantilla(nombre: str):
+    if not plantillas.borrar(nombre):
+        raise HTTPException(404, "No existe esa etiqueta aprendida")
+    return {"ok": True}

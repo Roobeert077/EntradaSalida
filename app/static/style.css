@@ -104,3 +104,18 @@ h2 { font-size: 1rem; margin: 22px 0 8px; color: var(--muted); }
 }
 #historial .t-entrada { color: var(--entrada); font-weight: 700; }
 #historial .t-salida { color: var(--salida); font-weight: 700; }
+
+.plantilla { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: .9rem; font-weight: 600; }
+.plantilla.conocida { background: var(--ok-bg); color: var(--entrada); }
+.plantilla.nueva { background: var(--card); border: 1px dashed var(--border); color: var(--muted); }
+.plantillas-box { margin-top: 18px; }
+#plantillas { list-style: none; padding: 0; margin: 0; }
+#plantillas li {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 8px 12px; margin-bottom: 6px; font-size: .9rem; overflow-wrap: anywhere;
+}
+#plantillas button {
+  font: inherit; font-size: .8rem; padding: 4px 10px; border-radius: 8px; flex-shrink: 0;
+  border: 1px solid var(--error); color: var(--error); background: transparent; cursor: pointer;
+}
